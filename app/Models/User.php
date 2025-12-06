@@ -21,6 +21,12 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'role',
+        'avatar',
+        'organization_id',
+        'google_id',
+        'github_id',
+        'microsoft_id',
     ];
 
     /**
@@ -44,5 +50,25 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    public function organization()
+    {
+        return $this->belongsTo(Organization::class);
+    }
+
+    public function quizzes()
+    {
+        return $this->hasMany(Quiz::class, 'creator_id');
+    }
+
+    public function quizSessions()
+    {
+        return $this->hasMany(QuizSession::class, 'host_id');
+    }
+
+    public function responses()
+    {
+        return $this->hasMany(Response::class);
     }
 }

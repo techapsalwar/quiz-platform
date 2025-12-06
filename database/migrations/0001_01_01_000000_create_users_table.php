@@ -16,7 +16,16 @@ return new class extends Migration
             $table->string('name');
             $table->string('email')->unique();
             $table->timestamp('email_verified_at')->nullable();
-            $table->string('password');
+            $table->string('password')->nullable(); // Nullable for OAuth users
+            $table->string('avatar')->nullable();
+            $table->string('role')->default('student'); // teacher, student, admin, recruiter
+            $table->foreignId('organization_id')->nullable()->constrained()->nullOnDelete();
+            
+            // Social Login IDs
+            $table->string('google_id')->nullable();
+            $table->string('github_id')->nullable();
+            $table->string('microsoft_id')->nullable();
+            
             $table->rememberToken();
             $table->timestamps();
         });
