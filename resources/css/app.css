@@ -1,11 +1,70 @@
-@import 'tailwindcss';
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
-@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
-@source '../../storage/framework/views/*.php';
-@source '../**/*.blade.php';
-@source '../**/*.js';
+/* Custom Design System */
+@layer base {
+    :root {
+        --color-primary: 139 92 246;
+        /* Purple 500 */
+        --color-secondary: 79 70 229;
+        /* Indigo 600 */
+        --color-accent: 236 72 153;
+        /* Pink 500 */
+    }
 
-@theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    body {
+        @apply antialiased;
+    }
+}
+
+@layer components {
+    .btn-primary {
+        @apply bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-semibold px-6 py-3 rounded-xl shadow-lg shadow-purple-500/30 hover:shadow-xl hover:shadow-purple-500/40 hover:-translate-y-0.5 transition-all duration-300;
+    }
+
+    .btn-secondary {
+        @apply border-2 border-purple-500/50 text-purple-600 font-semibold px-6 py-3 rounded-xl hover:bg-purple-50 hover:border-purple-500 transition-all duration-300;
+    }
+
+    .card {
+        @apply bg-white/80 backdrop-blur-lg rounded-2xl shadow-xl border border-white/20;
+    }
+
+    .card-dark {
+        @apply bg-gray-900/80 backdrop-blur-lg rounded-2xl shadow-xl border border-gray-700/50;
+    }
+
+    .gradient-text {
+        @apply bg-gradient-to-r from-purple-600 via-pink-500 to-indigo-600 bg-clip-text text-transparent;
+    }
+
+    .feature-icon {
+        @apply w-14 h-14 rounded-xl bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center text-white text-2xl shadow-lg shadow-purple-500/30;
+    }
+}
+
+@layer utilities {
+    .animate-float {
+        animation: float 6s ease-in-out infinite;
+    }
+
+    @keyframes float {
+
+        0%,
+        100% {
+            transform: translateY(0px);
+        }
+
+        50% {
+            transform: translateY(-20px);
+        }
+    }
+
+    .bg-grid {
+        background-image:
+            linear-gradient(rgba(139, 92, 246, 0.03) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(139, 92, 246, 0.03) 1px, transparent 1px);
+        background-size: 50px 50px;
+    }
 }

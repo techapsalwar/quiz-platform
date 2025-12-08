@@ -23,7 +23,6 @@ return new class extends Migration
             
             // Social Login IDs
             $table->string('google_id')->nullable();
-            $table->string('github_id')->nullable();
             $table->string('microsoft_id')->nullable();
             
             $table->rememberToken();

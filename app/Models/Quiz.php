@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Quiz extends Model
@@ -14,6 +15,7 @@ class Quiz extends Model
         'description',
         'type',
         'time_limit',
+        'time_limit_type',
         'is_public',
         'creator_id',
         'organization_id',
@@ -37,5 +39,10 @@ class Quiz extends Model
     public function quizSessions()
     {
         return $this->hasMany(QuizSession::class);
+    }
+
+    public function assignments()
+    {
+        return $this->hasMany(Assignment::class);
     }
 }

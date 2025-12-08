@@ -71,4 +71,14 @@ class User extends Authenticatable
     {
         return $this->hasMany(Response::class);
     }
+
+    public function assignments()
+    {
+        return $this->hasMany(Assignment::class, 'creator_id');
+    }
+
+    public function assignmentAttempts()
+    {
+        return $this->hasMany(AssignmentAttempt::class);
+    }
 }

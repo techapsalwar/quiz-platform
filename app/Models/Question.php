@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Question extends Model
@@ -17,6 +18,7 @@ class Question extends Model
         'correct_answer',
         'explanation',
         'points',
+        'time_limit',
     ];
 
     /**
@@ -29,6 +31,7 @@ class Question extends Model
         return [
             'options' => 'array',
             'correct_answer' => 'array',
+            'time_limit' => 'integer',
         ];
     }
 
