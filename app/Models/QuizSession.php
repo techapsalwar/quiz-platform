@@ -46,4 +46,16 @@ class QuizSession extends Model
     {
         return $this->hasMany(Response::class);
     }
+
+    public function participants()
+    {
+        return $this->hasMany(QuizSessionParticipant::class);
+    }
+
+    public function users()
+    {
+        return $this->belongsToMany(User::class, 'quiz_session_participants')
+            ->withPivot(['joined_at', 'left_at', 'total_score', 'correct_answers', 'total_answers'])
+            ->withTimestamps();
+    }
 }

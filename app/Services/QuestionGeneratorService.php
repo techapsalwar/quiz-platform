@@ -140,6 +140,7 @@ class QuestionGeneratorService
     {
         if (empty(trim($rawText))) {
             Log::warning('Empty document text provided');
+
             return [];
         }
 
@@ -148,6 +149,7 @@ class QuestionGeneratorService
             $aiQuestions = $this->generateQuestionsHybrid($rawText, $limit);
             if (! empty($aiQuestions)) {
                 Log::info('Successfully generated '.count($aiQuestions).' questions via Hybrid AI');
+
                 return $aiQuestions;
             }
             Log::warning('Hybrid AI returned empty result');
@@ -175,6 +177,7 @@ class QuestionGeneratorService
 
         if (empty($chunks)) {
             Log::warning('No chunks selected; document may lack substantial content');
+
             return [];
         }
 
@@ -182,9 +185,11 @@ class QuestionGeneratorService
         try {
             $questions = $this->generateQuestionsViaAIBatch($chunks);
             Log::info('AI generated '.count($questions).' questions');
+
             return $questions;
         } catch (\Exception $e) {
             Log::error('AI batch generation failed: '.$e->getMessage());
+
             return [];
         }
     }
@@ -200,11 +205,12 @@ class QuestionGeneratorService
 
         // Split into sentences on period followed by space and capital letter
         $sentences = preg_split('/(?<=[.!?])\s+(?=[A-Z])/u', $text, -1, PREG_SPLIT_NO_EMPTY);
-        
+
         Log::info('Split into '.count($sentences).' sentences');
 
         if (empty($sentences)) {
             Log::warning('No sentences extracted from text');
+
             return [];
         }
 
@@ -235,6 +241,7 @@ class QuestionGeneratorService
 
         if (empty($chunks)) {
             Log::warning('No valid content sentences found after filtering');
+
             return [];
         }
 
@@ -298,7 +305,7 @@ class QuestionGeneratorService
             $prompt .= 'SNIPPET '.($index + 1).":\n\"".$chunk."\"\n\n";
         }
 
-        $prompt .= <<<EOT
+        $prompt .= <<<'EOT'
 RULES:
 1. Create exactly one MCQ per snippet.
 2. Return ONLY a JSON object with an array of questions under the key "questions".
@@ -337,14 +344,14 @@ EOT;
             }
 
             $data = $response->json();
-            
+
             if (! isset($data['candidates'][0]['content']['parts'][0]['text'])) {
                 Log::error('Unexpected API response structure', ['response' => $data]);
                 throw new \Exception('Unexpected API response structure');
             }
 
             $text = $data['candidates'][0]['content']['parts'][0]['text'];
-            
+
             // Clean up JSON if wrapped in markdown code blocks
             $text = str_replace(['```json', '```'], '', $text);
             $text = trim($text);
@@ -352,7 +359,7 @@ EOT;
             Log::info('Raw AI response (first 500 chars): '.substr($text, 0, 500));
 
             $json = json_decode($text, true);
-            
+
             if ($json === null) {
                 Log::error('Failed to decode AI response as JSON', ['response' => $text]);
                 throw new \Exception('Invalid JSON from AI');
@@ -363,6 +370,7 @@ EOT;
 
             if (empty($aiQuestions)) {
                 Log::warning('AI response contained no questions');
+
                 return [];
             }
 
@@ -370,6 +378,7 @@ EOT;
             foreach ($aiQuestions as $q) {
                 if (! isset($q['question'], $q['options'], $q['correct_option'])) {
                     Log::warning('Skipping malformed question', ['question' => $q]);
+
                     continue;
                 }
 
@@ -384,6 +393,7 @@ EOT;
             }
 
             Log::info('Successfully formatted '.count($formattedQuestions).' questions');
+
             return $formattedQuestions;
         } catch (\Exception $e) {
             Log::error('AI batch generation exception: '.$e->getMessage(), ['exception' => $e]);

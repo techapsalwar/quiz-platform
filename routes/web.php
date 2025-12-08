@@ -1,7 +1,13 @@
 <?php
 
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\Auth\SchoolOnboardingController;
 use App\Http\Controllers\Auth\SocialAuthController;
+use App\Http\Controllers\School\DashboardController as SchoolDashboardController;
+use App\Http\Controllers\School\TeacherController;
+use App\Http\Controllers\Student\DashboardController as StudentDashboardController;
+use App\Http\Controllers\Teacher\DashboardController as TeacherDashboardController;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -12,14 +18,33 @@ Route::get('/', function () {
 Route::get('/auth/{provider}/redirect', [SocialAuthController::class, 'redirect'])->name('social.redirect');
 Route::get('/auth/{provider}/callback', [SocialAuthController::class, 'callback'])->name('social.callback');
 
+use App\Http\Controllers\AssignmentController;
 use App\Http\Controllers\QuizController;
 use App\Http\Controllers\QuizSessionController;
-use App\Http\Controllers\AssignmentController;
 
 Route::middleware(['auth'])->group(function () {
+    // Dashboard - redirect based on user role
     Route::get('/dashboard', function () {
+        $user = Auth::user();
+
+        // If user is school admin, redirect to school dashboard
+        if ($user->organization && $user->organization->type === 'school' && $user->role === 'school_admin') {
+            return redirect()->route('school.dashboard');
+        }
+
+        // If user is teacher, redirect to teacher dashboard
+        if ($user->organization && $user->organization->type === 'school' && $user->role === 'teacher') {
+            return redirect()->route('teacher.dashboard');
+        }
+
+        // If user is student, redirect to student dashboard
+        if ($user->organization && $user->organization->type === 'school' && $user->role === 'student') {
+            return redirect()->route('student.dashboard');
+        }
+
+        // Default dashboard for regular users
         return Inertia::render('Dashboard', [
-            'quizzes' => auth()->user()->quizzes()->latest()->get(),
+            'quizzes' => $user->quizzes()->latest()->get(),
         ]);
     })->name('dashboard');
 
@@ -39,6 +64,7 @@ Route::middleware(['auth'])->group(function () {
     // Live Quiz Routes
     Route::post('/quizzes/{quiz}/sessions', [QuizSessionController::class, 'store'])->name('quiz-sessions.store');
     Route::get('/sessions/{session}/host', [QuizSessionController::class, 'host'])->name('quiz-sessions.host');
+    Route::get('/sessions/join', [QuizSessionController::class, 'showJoin'])->name('quiz-sessions.show-join');
     Route::post('/sessions/join', [QuizSessionController::class, 'join'])->name('quiz-sessions.join');
     Route::get('/sessions/{session}/live', [QuizSessionController::class, 'live'])->name('quiz-sessions.live');
     Route::post('/sessions/{session}/start', [QuizSessionController::class, 'start'])->name('quiz-sessions.start');
@@ -75,3 +101,124 @@ Route::get('/register', function () {
 Route::post('/register', [AuthController::class, 'register']);
 
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+// School Onboarding Routes
+Route::get('/school-register', [SchoolOnboardingController::class, 'show'])->name('school.register');
+Route::post('/school-register', [SchoolOnboardingController::class, 'store'])->name('school.register.store');
+
+Route::middleware(['auth'])->group(function () {
+    Route::get('/school/onboarding/verify/{registration}', [SchoolOnboardingController::class, 'showVerification'])->name('school.onboarding.verify');
+    Route::get('/school/verify-email/{registration}/{token}', [SchoolOnboardingController::class, 'verifyEmail'])->name('school.verify-email');
+    Route::get('/school/onboarding/setup/{registration}', [SchoolOnboardingController::class, 'showSetup'])->name('school.onboarding.setup');
+    Route::post('/school/onboarding/complete/{registration}', [SchoolOnboardingController::class, 'complete'])->name('school.onboarding.complete');
+
+    // School Management Routes - Protected by school_admin middleware
+    Route::middleware(['App\\Http\\Middleware\\EnsureSchoolAdmin'])->prefix('school')->name('school.')->group(function () {
+        // School Dashboard
+        Route::get('/dashboard', [SchoolDashboardController::class, 'index'])->name('dashboard');
+
+        // Teacher Management
+        Route::resource('teachers', TeacherController::class);
+
+        // Students Management (placeholder)
+        Route::get('/students', function () {
+            return Inertia::render('School/Students/Index');
+        })->name('students.index');
+
+        // Quiz Activity (placeholder)
+        Route::get('/quizzes/activity', function () {
+            return Inertia::render('School/Quizzes/Activity');
+        })->name('quizzes.activity');
+
+        // Analytics (placeholder)
+        Route::get('/analytics/performance', function () {
+            return Inertia::render('School/Analytics/Performance');
+        })->name('analytics.performance');
+
+        Route::get('/analytics', function () {
+            return Inertia::render('School/Analytics/Index');
+        })->name('analytics');
+
+        // Settings (placeholder)
+        Route::get('/settings', function () {
+            return Inertia::render('School/Settings');
+        })->name('settings');
+    });
+
+    // Teacher Dashboard Routes - Protected by teacher middleware
+    Route::middleware(['App\\Http\\Middleware\\EnsureTeacher'])->prefix('teacher')->name('teacher.')->group(function () {
+        // Teacher Dashboard
+        Route::get('/dashboard', [TeacherDashboardController::class, 'index'])->name('dashboard');
+
+        // My Quizzes
+        Route::get('/quizzes', [TeacherDashboardController::class, 'quizzes'])->name('quizzes.index');
+
+        // Live Sessions
+        Route::get('/sessions', function () {
+            return Inertia::render('Teacher/Sessions/Index');
+        })->name('sessions.index');
+
+        // Student Performance
+        Route::get('/performance', function () {
+            return Inertia::render('Teacher/Performance/Index');
+        })->name('performance.index');
+
+        // Assignments
+        Route::get('/assignments', function () {
+            return Inertia::render('Teacher/Assignments/Index');
+        })->name('assignments.index');
+
+        // Settings
+        Route::get('/settings', function () {
+            return Inertia::render('Teacher/Settings');
+        })->name('settings');
+
+        // Enroll Student
+        Route::get('/enroll-student', function () {
+            return Inertia::render('Teacher/EnrollStudent');
+        })->name('enroll.show');
+
+        Route::post('/enroll-student', [TeacherDashboardController::class, 'enrollStudent'])->name('enroll.store');
+
+        // Quiz Actions
+        Route::post('/quizzes/{quiz}/practice', [TeacherDashboardController::class, 'practiceSolo'])->name('practice');
+        Route::post('/quizzes/{quiz}/host', [TeacherDashboardController::class, 'startLiveSession'])->name('host');
+        Route::post('/quizzes/{quiz}/assign', [TeacherDashboardController::class, 'createAssignment'])->name('assign');
+    });
+
+    // Student Dashboard Routes - Protected by student middleware
+    Route::middleware(['App\\Http\\Middleware\\EnsureStudent'])->prefix('student')->name('student.')->group(function () {
+        // Student Dashboard
+        Route::get('/dashboard', [StudentDashboardController::class, 'index'])->name('dashboard');
+
+        // My Progress
+        Route::get('/progress', function () {
+            return Inertia::render('Student/Progress/Index');
+        })->name('progress.index');
+
+        // Assignments
+        Route::get('/assignments', function () {
+            return Inertia::render('Student/Assignments/Index');
+        })->name('assignments.index');
+
+        // Leaderboard
+        Route::get('/leaderboard', function () {
+            return Inertia::render('Student/Leaderboard/Index');
+        })->name('leaderboard.index');
+
+        // Achievements
+        Route::get('/achievements', function () {
+            return Inertia::render('Student/Achievements/Index');
+        })->name('achievements.index');
+
+        // Practice
+        Route::get('/practice', function () {
+            return Inertia::render('Student/Practice/Index');
+        })->name('practice.index');
+
+        // Settings
+        Route::get('/settings', function () {
+            return Inertia::render('Student/Settings');
+        })->name('settings');
+    });
+});

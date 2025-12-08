@@ -7,7 +7,9 @@ use App\Events\QuizEnded;
 use App\Events\QuizSessionStarted;
 use App\Models\Quiz;
 use App\Models\QuizSession;
+use App\Models\QuizSessionParticipant;
 use App\Models\Response;
+use App\Services\CodeLookupService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -32,11 +34,51 @@ class QuizSessionController extends Controller
         ]);
     }
 
+    /**
+     * Show the join page (GET request).
+     */
+    public function showJoin(Request $request)
+    {
+        $code = $request->query('code', '');
+
+        return Inertia::render('Quiz/Join', [
+            'initialCode' => $code,
+        ]);
+    }
+
+    /**
+     * Process join request (POST request).
+     */
     public function join(Request $request)
     {
-        $request->validate(['access_code' => 'required|string']);
+        $request->validate(['code' => 'required|string']);
 
-        $session = QuizSession::where('access_code', $request->access_code)->firstOrFail();
+        $codeLookup = new CodeLookupService;
+        $result = $codeLookup->lookup($request->code);
+
+        // Handle errors
+        if ($result['type'] === 'error') {
+            return back()->withErrors(['code' => $result['error']]);
+        }
+
+        // Handle assignment
+        if ($result['type'] === 'assignment') {
+            return redirect()->route('assignments.show', $result['model']->code);
+        }
+
+        // Handle live session
+        $session = $result['model'];
+
+        // Record participant
+        QuizSessionParticipant::updateOrCreate(
+            [
+                'quiz_session_id' => $session->id,
+                'user_id' => $request->user()->id,
+            ],
+            [
+                'joined_at' => now(),
+            ]
+        );
 
         return redirect()->route('quiz-sessions.live', $session);
     }
@@ -127,10 +169,14 @@ class QuizSessionController extends Controller
 
         broadcast(new QuizEnded($session->id, $leaderboard))->toOthers();
 
-        return response()->json([
-            'message' => 'Quiz ended',
-            'leaderboard' => $leaderboard,
-            'totalQuestions' => $session->quiz->questions()->count(),
-        ]);
+        if (! request()->header('X-Inertia')) {
+            return response()->json([
+                'message' => 'Quiz ended',
+                'leaderboard' => $leaderboard,
+                'totalQuestions' => $session->quiz->questions()->count(),
+            ]);
+        }
+
+        return redirect()->back()->with('success', 'Quiz session ended successfully.');
     }
 }

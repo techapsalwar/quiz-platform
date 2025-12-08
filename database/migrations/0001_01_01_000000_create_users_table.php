@@ -20,11 +20,11 @@ return new class extends Migration
             $table->string('avatar')->nullable();
             $table->string('role')->default('student'); // teacher, student, admin, recruiter
             $table->foreignId('organization_id')->nullable()->constrained()->nullOnDelete();
-            
+
             // Social Login IDs
             $table->string('google_id')->nullable();
             $table->string('microsoft_id')->nullable();
-            
+
             $table->rememberToken();
             $table->timestamps();
         });
